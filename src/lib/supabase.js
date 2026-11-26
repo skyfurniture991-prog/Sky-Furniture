@@ -35,7 +35,12 @@ export const supabase = isSupabaseConfigured
 /** Client Supabase terpisah khusus Administrator Toko (Email & Password) */
 export const supabaseAdmin = isSupabaseConfigured
   ? createClient(url, anonKey, {
-      auth: { persistSession: true, autoRefreshToken: true, storageKey: "sky.auth.admin" },
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: false,
+        storageKey: "sky.auth.admin",
+      },
     })
   : null;
 

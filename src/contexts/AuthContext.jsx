@@ -1,27 +1,49 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 import { useToast } from "./ToastContext";
 
 const AuthContext = createContext(null);
+const RETURN_PATH_KEY = "sky.auth.returnPath";
 
 const isStoreAdminUser = (u) => {
   if (!u) return false;
   return u.email === "admin@skyfurniture.id" || u.user_metadata?.role === "admin";
 };
 
+const safeInternalPath = (raw) => {
+  if (typeof raw !== "string") return "/";
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//")) return "/";
+  return trimmed;
+};
+
 export function AuthProvider({ children }) {
   const toast = useToast();
+  const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [session, setSession] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => Boolean(isSupabaseConfigured && supabase));
+
+  const consumeReturnPath = useCallback(() => {
+    try {
+      const saved = sessionStorage.getItem(RETURN_PATH_KEY);
+      if (!saved) return;
+      sessionStorage.removeItem(RETURN_PATH_KEY);
+      const target = safeInternalPath(saved);
+      const current = `${window.location.pathname}${window.location.search}`;
+      if (target !== current || window.location.hash.includes("access_token")) {
+        navigate(target, { replace: true });
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [navigate]);
 
   // Inisialisasi sesi saat aplikasi dimuat & pasang event listener
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) {
-      setLoading(false);
-      return;
-    }
+    if (!isSupabaseConfigured || !supabase) return;
 
     let isMounted = true;
 
@@ -38,6 +60,7 @@ export function AuthProvider({ children }) {
           } else {
             setSession(initialSession);
             setUser(sUser);
+            if (sUser) consumeReturnPath();
           }
         }
       } catch (err) {
@@ -49,44 +72,47 @@ export function AuthProvider({ children }) {
 
     initSession();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, newSession) => {
-      if (isMounted) {
-        const sUser = newSession?.user ?? null;
-        if (isStoreAdminUser(sUser)) {
-          setSession(null);
-          setUser(null);
-        } else {
-          setSession(newSession);
-          setUser(sUser);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, newSession) => {
+      if (!isMounted) return;
+      const sUser = newSession?.user ?? null;
+      if (isStoreAdminUser(sUser)) {
+        setSession(null);
+        setUser(null);
+      } else {
+        setSession(newSession);
+        setUser(sUser);
+        if (event === "SIGNED_IN" && sUser) {
+          consumeReturnPath();
         }
-        setLoading(false);
       }
+      setLoading(false);
     });
 
     return () => {
       isMounted = false;
       subscription?.unsubscribe();
     };
-  }, []);
+  }, [consumeReturnPath]);
 
   /**
    * Masuk dengan akun Google via Supabase OAuth.
    *
-   * @param {string} [returnPath="/checkout"] Halaman tujuan setelah berhasil login
+   * @param {string} [returnPath] Halaman tujuan setelah berhasil login
    */
-  const signInWithGoogle = useCallback(async (returnPath = window.location.pathname) => {
+  const signInWithGoogle = useCallback(async (returnPath) => {
     if (!isSupabaseConfigured || !supabase) {
       toast.error("Layanan Autentikasi Belum Siap", "Supabase belum terkonfigurasi dengan benar.");
       return;
     }
 
     try {
-      // Simpan returnPath agar setelah login bisa diarahkan kembali
-      if (returnPath) {
-        sessionStorage.setItem("sky.auth.returnPath", returnPath);
-      }
+      const fallbackPath = `${window.location.pathname}${window.location.search}`;
+      const targetPath = safeInternalPath(typeof returnPath === "string" ? returnPath : fallbackPath);
+      sessionStorage.setItem(RETURN_PATH_KEY, targetPath);
 
-      const redirectUrl = `${window.location.origin}${returnPath.startsWith("/") ? returnPath : `/${returnPath}`}`;
+      // Arahkan kembali ke root origin agar cocok dengan Site URL di Supabase, lalu AuthProvider
+      // mengembalikan pengguna ke targetPath (/checkout, /pesanan, dll.) setelah token diterima.
+      const redirectUrl = window.location.origin;
 
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
@@ -110,6 +136,11 @@ export function AuthProvider({ children }) {
    * Keluar dari akun
    */
   const signOut = useCallback(async () => {
+    try {
+      sessionStorage.removeItem(RETURN_PATH_KEY);
+    } catch {
+      /* ignore */
+    }
     if (!isSupabaseConfigured || !supabase) {
       setUser(null);
       setSession(null);
@@ -151,4 +182,3 @@ export function useAuth() {
   if (!ctx) throw new Error("useAuth harus digunakan di dalam AuthProvider");
   return ctx;
 }
-
