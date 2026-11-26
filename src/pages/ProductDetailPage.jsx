@@ -11,7 +11,8 @@ import RelatedProducts from "../components/product/RelatedProducts";
 import RoomChecker from "../components/product/RoomChecker";
 import StickyBuyBar from "../components/product/StickyBuyBar";
 import { Reveal } from "../components/ui/Reveal";
-import { categoryName, getProduct } from "../data/products";
+import { categoryName } from "../data/products";
+import { useStoreData } from "../contexts/StoreDataContext";
 import { useWishlist } from "../contexts/WishlistContext";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { useProductOptions } from "../lib/useProductOptions";
@@ -84,6 +85,7 @@ function ProductDetail({ product }) {
 
 export default function ProductDetailPage() {
   const { slug } = useParams();
+  const { getProduct } = useStoreData();
   const product = getProduct(slug);
   if (!product) {
     return <NotFoundPage title="Produk tidak ditemukan" message="Produk yang Anda cari mungkin sudah tidak tersedia." />;

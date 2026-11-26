@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { PRODUCTS } from "../../data/products";
 import { PROMO_CODES } from "../../data/store";
+import { useStoreData } from "../../contexts/StoreDataContext";
 import { useToast } from "../../contexts/ToastContext";
 import Icon from "../ui/Icon";
 import { Reveal } from "../ui/Reveal";
@@ -59,7 +59,8 @@ function Countdown() {
 
 export default function FlashSale() {
   const toast = useToast();
-  const deals = [...PRODUCTS].filter((p) => p.category !== "aksesoris").sort((a, b) => b.discount - a.discount).slice(0, 4);
+  const { products } = useStoreData();
+  const deals = [...products].filter((p) => p.category !== "aksesoris").sort((a, b) => b.discount - a.discount).slice(0, 4);
   const promo = PROMO_CODES.SKYBIRU;
 
   const copy = async () => {

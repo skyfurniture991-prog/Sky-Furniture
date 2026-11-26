@@ -1,11 +1,18 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useAdmin } from "../../contexts/AdminContext";
+import { computeReviewStats } from "../../data/reviews";
 import Icon from "../../components/ui/Icon";
 import { formatDateTime } from "../../lib/format";
 
 export default function AdminReviewsPage() {
-  const { reviews, toggleReviewApproval, deleteReview } = useAdmin();
+  const { reviews, products, toggleReviewApproval, deleteReview } = useAdmin();
   const [filter, setFilter] = useState("all");
+
+  const stats = useMemo(() => computeReviewStats(reviews), [reviews]);
+  const productMap = useMemo(
+    () => Object.fromEntries((products || []).map((p) => [Number(p.id), p.name])),
+    [products]
+  );
 
   const filtered = reviews.filter((r) => {
     if (filter === "approved") return r.is_approved !== false;
@@ -20,7 +27,8 @@ export default function AdminReviewsPage() {
         <div>
           <h2 className="font-headline-sm text-xl font-bold text-on-surface">Ulasan & Testimoni Pelanggan</h2>
           <p className="text-xs text-on-surface-variant">
-            Moderasi kepuasan pembeli yang tampil di halaman beranda dan detail produk
+            Moderasi kepuasan pembeli Palembang &amp; Sumsel • Rata-rata aktif:{" "}
+            <strong className="text-primary">{stats.average.toFixed(1)}/5.0</strong> dari {stats.total} ulasan tayang
           </p>
         </div>
 
@@ -62,19 +70,25 @@ export default function AdminReviewsPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {filtered.map((r) => {
           const isApproved = r.is_approved !== false;
+          const productTitle = r.productName || (r.product_id ? productMap[Number(r.product_id)] : null);
 
           return (
             <div
               key={r.id}
               className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-5 shadow-sm space-y-3"
             >
-              <div className="flex items-start justify-between">
+              <div className="flex items-start justify-between gap-2">
                 <div>
                   <h4 className="font-bold text-sm text-on-surface">{r.name}</h4>
                   <p className="text-[11px] text-on-surface-variant">
                     {r.city ? `${r.city} • ` : ""}
                     {r.created_at ? formatDateTime(r.created_at) : "Baru saja"}
                   </p>
+                  {productTitle && (
+                    <span className="mt-1 inline-block rounded-md bg-surface-container px-2 py-0.5 text-[10px] font-medium text-on-surface-variant">
+                      {productTitle}
+                    </span>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-1 text-amber-500">

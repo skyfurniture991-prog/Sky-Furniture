@@ -3,8 +3,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import {
   checkIsAdmin,
   deleteAdminProduct,
+  deleteAdminReview,
   fetchAdminOrders,
   fetchAdminProducts,
+  fetchAdminReviews,
   isSupabaseConfigured,
   signInAdmin,
   signOutAdmin,
@@ -14,6 +16,7 @@ import {
   updateAdminOrderPayment,
   updateAdminOrderStatus,
   updateAdminOrderTracking,
+  updateAdminReviewApproval,
   upsertAdminProduct,
 } from "../lib/supabase";
 import { CATEGORIES, COLOR_LIST, MATERIALS, PRODUCTS, REVIEW_POOL } from "../data/products";
@@ -60,6 +63,24 @@ function getInitialLocalData() {
 
   if (parsed) {
     parsed.orders = cleanedOrders;
+    const legacyCities = new Set(["Tangerang", "BSD", "Jakarta Selatan", "Bandung", "Surabaya", "Semarang"]);
+    if (
+      !Array.isArray(parsed.reviews) ||
+      parsed.reviews.length === 0 ||
+      parsed.reviews.every((r) => legacyCities.has((r.city || "").trim()))
+    ) {
+      parsed.reviews = REVIEW_POOL.map((r, i) => ({
+        id: i + 1,
+        product_id: r.productId ?? null,
+        productName: r.productName ?? null,
+        name: r.name,
+        city: r.city,
+        rating: r.rating,
+        comment: r.comment,
+        is_approved: true,
+        created_at: r.created_at || new Date(Date.now() - i * 86400000).toISOString(),
+      }));
+    }
     try {
       localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(parsed));
       localStorage.setItem("sky.orders.v1", JSON.stringify(cleanedOrders));
@@ -104,18 +125,19 @@ function getInitialLocalData() {
       specs: p.specs || [],
       sort_order: 0,
     })),
-    orders: initialOrders,
     categories: CATEGORIES.map((c, i) => ({ ...c, sort_order: i, is_active: true })),
     materials: MATERIALS.map((m, i) => ({ ...m, sort_order: i })),
     colors: COLOR_LIST.map((c, i) => ({ ...c, sort_order: i })),
     reviews: REVIEW_POOL.map((r, i) => ({
       id: i + 1,
+      product_id: r.productId ?? null,
+      productName: r.productName ?? null,
       name: r.name,
       city: r.city,
       rating: r.rating,
       comment: r.comment,
       is_approved: true,
-      created_at: new Date(Date.now() - i * 86400000).toISOString(),
+      created_at: r.created_at || new Date(Date.now() - i * 86400000).toISOString(),
     })),
     faqs: FAQS.map((f, i) => ({ id: i + 1, question: f.q, answer: f.a, sort_order: i, is_active: true })),
     trustItems: TRUST_ITEMS.map((t, i) => ({ id: i + 1, icon: t.icon, text: t.text, sort_order: i, is_active: true })),
@@ -143,6 +165,7 @@ export function AdminProvider({ children }) {
   const [localData, setLocalData] = useState(getInitialLocalData);
   const [dbOrders, setDbOrders] = useState([]);
   const [dbProducts, setDbProducts] = useState([]);
+  const [dbReviews, setDbReviews] = useState([]);
 
   const persistLocalData = useCallback((updater) => {
     setLocalData((prev) => {
@@ -160,13 +183,17 @@ export function AdminProvider({ children }) {
   const loadDbData = useCallback(async () => {
     if (!isSupabaseConfigured || !supabase) return;
     try {
-      const [ords, prods] = await Promise.all([
+      const [ords, prods, revs] = await Promise.all([
         fetchAdminOrders().catch((e) => {
           console.warn("Gagal memuat pesanan:", e);
           return [];
         }),
         fetchAdminProducts().catch((e) => {
           console.warn("Gagal memuat produk:", e);
+          return [];
+        }),
+        fetchAdminReviews().catch((e) => {
+          console.warn("Gagal memuat ulasan:", e);
           return [];
         }),
       ]);
@@ -192,6 +219,7 @@ export function AdminProvider({ children }) {
 
       setDbOrders(cleanedDbOrders);
       setDbProducts(prods);
+      setDbReviews(revs);
     } catch (err) {
       console.error("Gagal memuat data admin:", err);
     }
@@ -540,26 +568,60 @@ export function AdminProvider({ children }) {
     [persistLocalData, toast]
   );
 
+  const reviews = useMemo(() => {
+    if (isSupabaseConfigured && adminUser && dbReviews.length > 0) {
+      return dbReviews;
+    }
+    return localData.reviews;
+  }, [adminUser, dbReviews, localData.reviews]);
+
   const toggleReviewApproval = useCallback(
-    (id) => {
+    async (id) => {
+      const current = reviews.find((r) => r.id === id);
+      const nextApproved = !(current?.is_approved !== false);
+
+      if (isSupabaseConfigured && adminUser && dbReviews.some((r) => r.id === id)) {
+        try {
+          await updateAdminReviewApproval(id, nextApproved);
+          setDbReviews((prev) => prev.map((r) => (r.id === id ? { ...r, is_approved: nextApproved } : r)));
+          toast.success("Status Ulasan Diperbarui");
+          return;
+        } catch (err) {
+          toast.error("Gagal Memperbarui Ulasan", err.message);
+          return;
+        }
+      }
+
       persistLocalData((prev) => ({
         ...prev,
-        reviews: prev.reviews.map((r) => (r.id === id ? { ...r, is_approved: !r.is_approved } : r)),
+        reviews: prev.reviews.map((r) => (r.id === id ? { ...r, is_approved: nextApproved } : r)),
       }));
       toast.success("Status Ulasan Diperbarui");
     },
-    [persistLocalData, toast]
+    [adminUser, dbReviews, persistLocalData, reviews, toast]
   );
 
   const deleteReview = useCallback(
-    (id) => {
+    async (id) => {
+      if (isSupabaseConfigured && adminUser && dbReviews.some((r) => r.id === id)) {
+        try {
+          await deleteAdminReview(id);
+          setDbReviews((prev) => prev.filter((r) => r.id !== id));
+          toast.success("Ulasan Dihapus");
+          return;
+        } catch (err) {
+          toast.error("Gagal Menghapus Ulasan", err.message);
+          return;
+        }
+      }
+
       persistLocalData((prev) => ({
         ...prev,
         reviews: prev.reviews.filter((r) => r.id !== id),
       }));
       toast.success("Ulasan Dihapus");
     },
-    [persistLocalData, toast]
+    [adminUser, dbReviews, persistLocalData, toast]
   );
 
   const resetLocalData = useCallback(() => {
@@ -599,7 +661,7 @@ export function AdminProvider({ children }) {
       deleteCategory,
       materials: localData.materials,
       colors: localData.colors,
-      reviews: localData.reviews,
+      reviews,
       toggleReviewApproval,
       deleteReview,
       faqs: localData.faqs,
@@ -629,6 +691,7 @@ export function AdminProvider({ children }) {
       saveProduct,
       deleteProduct,
       localData,
+      reviews,
       saveCategory,
       deleteCategory,
       toggleReviewApproval,

@@ -48,8 +48,8 @@ const sorters = {
   rating: (a, b) => b.rating - a.rating || b.reviewCount - a.reviewCount,
 };
 
-export function filterProducts(f) {
-  let items = f.q ? searchProducts(f.q) : [...PRODUCTS];
+export function filterProducts(f, productsList = PRODUCTS) {
+  let items = f.q ? searchProducts(f.q, Infinity, productsList) : [...productsList];
 
   if (f.kategori.length) items = items.filter((p) => f.kategori.includes(p.category));
   if (f.bahan.length) items = items.filter((p) => f.bahan.some((m) => p.materials.includes(m)));

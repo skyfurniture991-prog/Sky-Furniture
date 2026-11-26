@@ -1,4 +1,7 @@
 import { IMG } from "./images";
+import { SUMSEL_REVIEWS, computeReviewStats } from "./reviews";
+
+const INITIAL_STORE_STATS = computeReviewStats(SUMSEL_REVIEWS);
 
 /* Konfigurasi toko: kontak, promo, pengiriman, pembayaran, konten marketing */
 
@@ -124,7 +127,7 @@ export const HERO_DATA = {
   stats: [
     { value: 5, suffix: " Tahun", label: "Garansi Rangka" },
     { value: 100, suffix: "%", label: "Kayu Mahoni Oven" },
-    { value: 4.9, suffix: "/5.0", label: "Ulasan Kepuasan", decimals: 1 },
+    { value: INITIAL_STORE_STATS.average, suffix: "/5.0", label: "Ulasan Kepuasan", decimals: 1 },
   ],
 };
 

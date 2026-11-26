@@ -253,3 +253,46 @@ export async function deleteAdminProduct(productId) {
   if (error) throw error;
   return true;
 }
+
+/* ---------------------------------------------------------------------
+ * REVIEW MANAGEMENT HELPERS (ADMIN)
+ * ------------------------------------------------------------------- */
+
+export async function fetchAdminReviews() {
+  const client = adminClient();
+  if (!client) return [];
+  const { data, error } = await client
+    .from("reviews")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false });
+
+  if (error) throw error;
+  return data || [];
+}
+
+export async function updateAdminReviewApproval(reviewId, isApproved) {
+  const client = adminClient();
+  if (!client) throw new Error("Layanan data belum dikonfigurasi.");
+  const { data, error } = await client
+    .from("reviews")
+    .update({ is_approved: Boolean(isApproved) })
+    .eq("id", reviewId)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+export async function deleteAdminReview(reviewId) {
+  const client = adminClient();
+  if (!client) throw new Error("Layanan data belum dikonfigurasi.");
+  const { error } = await client
+    .from("reviews")
+    .delete()
+    .eq("id", reviewId);
+
+  if (error) throw error;
+  return true;
+}

@@ -18,6 +18,7 @@ import Breadcrumb from "../components/ui/Breadcrumb";
 import Icon from "../components/ui/Icon";
 import { Drawer } from "../components/ui/Modal";
 import { CATEGORIES, COLORS, categoryName } from "../data/products";
+import { useStoreData } from "../contexts/StoreDataContext";
 import { formatPrice } from "../lib/format";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 
@@ -94,6 +95,7 @@ export default function CatalogPage() {
   const [params, setParams] = useSearchParams();
   const [filterOpen, setFilterOpen] = useState(false);
   const lenis = useLenis();
+  const { products } = useStoreData();
   const filters = useMemo(() => parseFilters(params), [params]);
 
   useDocumentTitle(filters.q ? `Hasil “${filters.q}”` : "Katalog Sofa Premium");
@@ -127,7 +129,7 @@ export default function CatalogPage() {
 
   const reset = () => setParams({}, { replace: true });
 
-  const results = useMemo(() => filterProducts(filters), [filters]);
+  const results = useMemo(() => filterProducts(filters, products), [filters, products]);
   const pages = Math.max(1, Math.ceil(results.length / PER_PAGE));
   const page = Math.min(filters.hal, pages);
   const visible = results.slice((page - 1) * PER_PAGE, page * PER_PAGE);

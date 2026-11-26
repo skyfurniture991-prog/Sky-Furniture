@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { CATEGORIES, FEATURED_PRODUCTS } from "../../data/products";
+import { CATEGORIES } from "../../data/products";
+import { useStoreData } from "../../contexts/StoreDataContext";
 import Icon from "../ui/Icon";
 import { Reveal } from "../ui/Reveal";
 import ProductCard from "../product/ProductCard";
@@ -10,10 +11,11 @@ const TABS = [{ id: "all", name: "Semua" }, ...CATEGORIES.filter((c) => c.id !==
 
 export default function FeaturedProducts() {
   const [tab, setTab] = useState("all");
+  const { featuredProducts } = useStoreData();
 
   const items = useMemo(
-    () => (tab === "all" ? FEATURED_PRODUCTS : FEATURED_PRODUCTS.filter((p) => p.category === tab)),
-    [tab]
+    () => (tab === "all" ? featuredProducts : featuredProducts.filter((p) => p.category === tab)),
+    [tab, featuredProducts]
   );
 
   return (

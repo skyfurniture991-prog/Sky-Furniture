@@ -113,13 +113,17 @@ export default function ReviewsSection({ product, baseReviews }) {
   const mine = useMemo(() => stored[product.id] ?? [], [stored, product.id]);
   const reviews = useMemo(() => [...mine, ...baseReviews], [mine, baseReviews]);
 
-  const total = product.reviewCount + mine.length;
+  const total = reviews.length > 0 ? reviews.length : product.reviewCount;
   const avg = useMemo(() => {
-    if (!mine.length) return product.rating;
-    const sum = product.rating * product.reviewCount + mine.reduce((s, r) => s + r.rating, 0);
-    return sum / total;
-  }, [mine, product.rating, product.reviewCount, total]);
-  const distribution = getRatingDistribution(avg);
+    if (reviews.length > 0) {
+      return reviews.reduce((s, r) => s + Number(r.rating || 5), 0) / reviews.length;
+    }
+    return product.rating;
+  }, [reviews, product.rating]);
+  const distribution = useMemo(
+    () => getRatingDistribution(reviews.length > 0 ? reviews : avg),
+    [reviews, avg]
+  );
 
   const submit = (data) => {
     const review = { ...data, id: `u-${Date.now()}`, daysAgo: 0, verified: false };

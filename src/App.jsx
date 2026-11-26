@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { ToastProvider } from "./contexts/ToastContext";
 import { AuthProvider } from "./contexts/AuthContext";
+import { StoreDataProvider } from "./contexts/StoreDataContext";
 import { UIProvider } from "./contexts/UIContext";
 import { WishlistProvider } from "./contexts/WishlistContext";
 import { CartProvider } from "./contexts/CartContext";
@@ -50,13 +51,14 @@ export default function App() {
       <ThemeProvider>
         <ToastProvider>
           <AuthProvider>
-            <UIProvider>
-              <WishlistProvider>
-                <CartProvider>
-                  <OrdersProvider>
-                    <AdminProvider>
-                      <SmoothScroll>
-                        <Routes>
+            <StoreDataProvider>
+              <UIProvider>
+                <WishlistProvider>
+                  <CartProvider>
+                    <OrdersProvider>
+                      <AdminProvider>
+                        <SmoothScroll>
+                          <Routes>
                         {/* Toko / Storefront */}
                         <Route element={<Layout />}>
                           <Route index element={<HomePage />} />
@@ -117,6 +119,7 @@ export default function App() {
               </CartProvider>
             </WishlistProvider>
           </UIProvider>
+          </StoreDataProvider>
         </AuthProvider>
       </ToastProvider>
     </ThemeProvider>

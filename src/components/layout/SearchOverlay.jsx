@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { categoryName } from "../../data/products";
+import { useStoreData } from "../../contexts/StoreDataContext";
 import { useUI } from "../../contexts/UIContext";
 import { useWishlist } from "../../contexts/WishlistContext";
 import { formatPrice } from "../../lib/format";
@@ -19,12 +20,13 @@ const POPULAR = ["Sofa L", "Retro", "Beludru", "Boucle", "Meja kopi", "Chesterfi
 function SearchPanel({ onClose }) {
   const navigate = useNavigate();
   const wishlist = useWishlist();
+  const { products } = useStoreData();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [recentQueries, setRecentQueries] = useLocalStorage("sky.searches.v1", []);
   const listRef = useRef(null);
 
-  const results = useMemo(() => (query.trim() ? searchProducts(query, 6) : []), [query]);
+  const results = useMemo(() => (query.trim() ? searchProducts(query, 6, products) : []), [query, products]);
   const hasQuery = query.trim().length > 0;
   const totalRows = results.length + (hasQuery ? 1 : 0);
 

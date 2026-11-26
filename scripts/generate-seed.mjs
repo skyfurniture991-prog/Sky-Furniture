@@ -152,26 +152,27 @@ if (bonusUpdates) sql += `\n${bonusUpdates}\n`;
 sql += `\nselect setval(pg_get_serial_sequence('public.products', 'id'), (select max(id) from public.products));\n`;
 
 /* ---------- ulasan ---------- */
-sql += section("Ulasan: testimoni umum (product_id kosong) + ulasan produk");
+sql += section("Ulasan pembeli terverifikasi Palembang & Sumatera Selatan");
 const reviewCols = ["product_id", "name", "city", "rating", "comment", "image", "created_at"];
-const poolRows = products.REVIEW_POOL.map((r, i) => [
-  "null", q(r.name), q(r.city), n(r.rating), q(r.comment), q(r.image ?? null), `now() - interval '${20 + i * 7} days'`,
+const allReviewRows = products.REVIEW_POOL.map((r, i) => [
+  n(r.productId ?? null),
+  q(r.name),
+  q(r.city),
+  n(r.rating),
+  q(r.comment),
+  q(r.image ?? null),
+  `now() - interval '${r.daysAgo ?? (2 + i * 2)} days'`,
 ]);
-const productReviewRows = products.PRODUCTS.filter((p) => p.reviews).flatMap((p) =>
-  p.reviews.map((r) => [
-    n(p.id), q(r.name), q(r.city), n(r.rating), q(r.comment), q(r.image ?? null), `now() - interval '${r.daysAgo} days'`,
-  ])
-);
 sql += `-- hanya diisi bila tabel reviews masih kosong\n`;
 sql += `do $seed$\nbegin\n  if not exists (select 1 from public.reviews) then\n`;
-sql += insert("reviews", reviewCols, [...poolRows, ...productReviewRows]).replace(/^/gm, "    ");
+sql += insert("reviews", reviewCols, allReviewRows).replace(/^/gm, "    ");
 sql += `  end if;\nend\n$seed$;\n`;
 
 /* ---------- konten beranda ---------- */
 sql += section("Pengumuman (bilah atas)");
 const announcements = [
-  { icon: "local_shipping", text: "Gratis ongkir se-Jawa & Bali untuk belanja di atas Rp 3 juta" },
-  { icon: "verified", text: "Garansi rangka kayu mahoni 5 tahun resmi workshop" },
+  { icon: "local_shipping", text: "Gratis ongkir se-Sumatera Selatan untuk belanja di atas Rp 3 juta" },
+  { icon: "verified", text: "Garansi rangka kayu mahoni 5 tahun resmi workshop Palembang" },
   { icon: "sell", text: "Gunakan kode SKYBIRU untuk diskon 10% hari ini" },
 ];
 sql += `do $seed$\nbegin\n  if not exists (select 1 from public.announcements) then\n`;
@@ -268,8 +269,8 @@ const settings = {
   max_qty: store.MAX_QTY,
   featured_promo_code: "SKYBIRU",
   footer_description:
-    "Pusat sofa premium Jepara dengan estetika Skandinavia. Ribuan keluarga Indonesia sudah mempercayakan kenyamanan rumahnya kepada kami.",
-  address: "Jl. Workshop Jepara No. 1, Jawa Tengah",
+    "Pusat sofa premium Palembang dengan estetika Skandinavia. Keluarga di Sumatera Selatan telah mempercayakan kenyamanan ruang tamunya kepada kami.",
+  address: "Workshop Sky Furniture, Kota Palembang, Sumatera Selatan",
   phone_display: "+62 811-2345-6789",
   business_hours: "Senin - Sabtu, 08.00 - 17.00",
   email: "",

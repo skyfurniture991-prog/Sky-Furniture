@@ -22,22 +22,23 @@ const haystack = (p) =>
     ].join(" ")
   );
 
-const INDEX = PRODUCTS.map((p) => ({ p, hay: haystack(p), name: normalize(p.name) }));
-
 /** Pencarian sederhana: semua kata kunci harus cocok; kecocokan di nama diberi bobot lebih. */
-export function searchProducts(query, limit = Infinity) {
+export function searchProducts(query, limit = Infinity, productsList = PRODUCTS) {
   const tokens = normalize(query).split(" ").filter(Boolean);
-  if (!tokens.length) return PRODUCTS.slice(0, limit);
+  if (!tokens.length) return productsList.slice(0, limit);
 
-  return INDEX.map(({ p, hay, name }) => {
-    let score = 0;
-    for (const t of tokens) {
-      if (!hay.includes(t)) return null;
-      score += name.includes(t) ? 3 : 1;
-      if (name.startsWith(t)) score += 1;
-    }
-    return { p, score };
-  })
+  const index = productsList.map((p) => ({ p, hay: haystack(p), name: normalize(p.name) }));
+
+  return index
+    .map(({ p, hay, name }) => {
+      let score = 0;
+      for (const t of tokens) {
+        if (!hay.includes(t)) return null;
+        score += name.includes(t) ? 3 : 1;
+        if (name.startsWith(t)) score += 1;
+      }
+      return { p, score };
+    })
     .filter(Boolean)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)

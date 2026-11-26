@@ -1,6 +1,14 @@
 import { IMG, LOGO_URL, PRODUCT_IMG } from "./images";
+import {
+  SUMSEL_REVIEWS,
+  SUMSEL_VERIFIED_ENTRIES,
+  buildProductMetricsMap,
+  computeReviewStats,
+} from "./reviews";
 
-export { LOGO_URL, IMG, PRODUCT_IMG };
+export { LOGO_URL, IMG, PRODUCT_IMG, SUMSEL_VERIFIED_ENTRIES, computeReviewStats };
+
+const PRODUCT_METRICS = buildProductMetricsMap(SUMSEL_VERIFIED_ENTRIES);
 
 /* ------------------------------------------------------------------ */
 /* Referensi: warna, bahan, kategori                                    */
@@ -47,74 +55,10 @@ export const CATEGORIES = [
 export const categoryName = (id) => CATEGORIES.find((c) => c.id === id)?.name ?? "Lainnya";
 
 /* ------------------------------------------------------------------ */
-/* Ulasan                                                               */
+/* Ulasan (berbasis pembeli terverifikasi Palembang & Sumatera Selatan) */
 /* ------------------------------------------------------------------ */
 
-export const REVIEW_POOL = [
-  {
-    name: "Dimas Rahardian",
-    initials: "DR",
-    avatarBg: "bg-primary-fixed",
-    avatarText: "text-primary",
-    rating: 5,
-    city: "Tangerang",
-    comment:
-      "Warnanya bener-bener pas dengan cat dinding rumah scandi saya. Busanya empuk tapi padat, gak amblas.",
-    image: IMG.review1,
-  },
-  {
-    name: "Anisa Maharani",
-    initials: "AM",
-    avatarBg: "bg-secondary-fixed",
-    avatarText: "text-secondary",
-    rating: 5,
-    city: "BSD",
-    comment:
-      "Kualitas jahitannya rapi banget, pengiriman ke BSD cuma 3 hari setelah jahitan beres. Packing aman berlapis.",
-    image: IMG.review2,
-  },
-  {
-    name: "Bambang Prakoso",
-    initials: "BP",
-    avatarBg: "bg-tertiary-fixed",
-    avatarText: "text-tertiary",
-    rating: 5,
-    city: "Jakarta Selatan",
-    comment:
-      "Ukurannya pas banget di ruang keluarga apartemen saya. Efisien tempat tapi tetap muat 4-5 orang.",
-    image: IMG.review3,
-  },
-  {
-    name: "Citra Lestari",
-    initials: "CL",
-    avatarBg: "bg-primary-fixed",
-    avatarText: "text-primary",
-    rating: 5,
-    city: "Bandung",
-    comment:
-      "Admin responsif, bisa request ganti kain dan hasilnya sesuai foto. Tukang pasangnya juga ramah dan rapi.",
-  },
-  {
-    name: "Eko Wicaksono",
-    initials: "EW",
-    avatarBg: "bg-secondary-fixed",
-    avatarText: "text-secondary",
-    rating: 4,
-    city: "Surabaya",
-    comment:
-      "Overall bagus, rangka kokoh dan finishing halus. Pengiriman lewat kargo agak lama tapi barang sampai tanpa lecet.",
-  },
-  {
-    name: "Fitri Handayani",
-    initials: "FH",
-    avatarBg: "bg-tertiary-fixed",
-    avatarText: "text-tertiary",
-    rating: 5,
-    city: "Semarang",
-    comment:
-      "Sudah 8 bulan dipakai tiap hari, busanya tidak kempes sama sekali. Worth it banget untuk harga workshop langsung.",
-  },
-];
+export const INITIAL_REVIEWS = SUMSEL_REVIEWS;
 
 /* ------------------------------------------------------------------ */
 /* Katalog                                                              */
@@ -152,8 +96,9 @@ const defaultAbout = (p) =>
 
 const make = (o) => {
   const materials = o.materials ?? (o.category === "aksesoris" ? [] : MATERIAL_NAMES);
+  const metrics = PRODUCT_METRICS[o.id];
+  const productReviews = INITIAL_REVIEWS.filter((r) => Number(r.productId) === Number(o.id));
   const product = {
-    soldCount: Math.round(o.reviewCount * 2.2),
     stockQty: 12,
     leadTime: o.category === "aksesoris" ? "Kirim 1-2 hari" : "Jahit 3 hari",
     hasOrientation: false,
@@ -161,6 +106,10 @@ const make = (o) => {
     seats: null,
     isActive: true,
     ...o,
+    // Hitung riil rating, reviewCount, dan soldCount dari data order/ulasan Palembang & Sumsel
+    rating: metrics ? metrics.rating : (o.rating ?? 5.0),
+    reviewCount: metrics ? metrics.reviewCount : (o.reviewCount ?? 0),
+    soldCount: metrics ? metrics.soldCount : (o.soldCount ?? 0),
     materials,
     material: o.material ?? (materials.length ? "Kanvas Linen" : null),
     slug: o.slug ?? slugify(o.name),
@@ -175,20 +124,9 @@ const make = (o) => {
   product.specs = o.specs ?? buildSpecs(product);
   product.discount =
     product.originalPrice > 0 ? Math.max(0, Math.round((1 - product.price / product.originalPrice) * 100)) : 0;
-  product.reviews = o.reviews ?? null;
+  product.reviews = o.reviews ?? (productReviews.length > 0 ? productReviews : null);
   return product;
 };
-
-const sudut1Reviews = REVIEW_POOL.slice(0, 3).map((r, i) => ({
-  ...r,
-  id: i + 1,
-  daysAgo: 4 + i * 6,
-  comment: [
-    "Warna Biru Azure-nya bener-bener pas banget dengan cat dinding rumah scandi saya. Busanya empuk tapi padat, gak amblas.",
-    "Kualitas jahitannya rapi banget, pengiriman ke BSD cuma 3 hari setelah jahitan beres. Bonus meja tamunya juga kokoh.",
-    "Sudut L-nya pas banget di sudut ruang keluarga apartemen saya. Sangat efisien tempat tapi muat duduk 4-5 orang.",
-  ][i],
-}));
 
 export const ALL_PRODUCTS = [
   make({
@@ -224,7 +162,6 @@ export const ALL_PRODUCTS = [
       { label: "Kaki Sofa", value: "Kayu Jati Solid finishing Walnut Natural dengan alas felt anti gores lantai" },
       { label: "Garansi Konstruksi", value: "5 Tahun Garansi Rangka Kayu & Pegas Patah dari Workshop Sky Furniture" },
     ],
-    reviews: sudut1Reviews,
   }),
   make({
     id: 1,
@@ -636,6 +573,13 @@ export const PRODUCTS = ALL_PRODUCTS.filter((p) => p.isActive);
 export const PRODUCT_BY_ID = Object.fromEntries(ALL_PRODUCTS.map((p) => [p.id, p]));
 export const PRODUCT_BY_SLUG = Object.fromEntries(ALL_PRODUCTS.map((p) => [p.slug, p]));
 
+export const REVIEW_POOL = INITIAL_REVIEWS.map((r) => ({
+  ...r,
+  productName: r.productName || PRODUCT_BY_ID[r.productId]?.name || null,
+}));
+
+export const STORE_REVIEW_STATS = computeReviewStats(REVIEW_POOL);
+
 // `let`: ikut berubah saat katalog diganti oleh data dari CMS (live binding).
 export let DEFAULT_PRODUCT = PRODUCT_BY_ID[9];
 
@@ -658,20 +602,26 @@ export const getRelatedProducts = (product, limit = 4) => {
     .slice(0, limit);
 };
 
-export const getReviews = (product) => {
-  if (product.reviews) return product.reviews;
-  const start = product.id % REVIEW_POOL.length;
-  return [0, 1, 2].map((i) => {
-    const base = REVIEW_POOL[(start + i) % REVIEW_POOL.length];
-    return { ...base, id: `${product.id}-${i}`, daysAgo: 5 + i * 9 + (product.id % 5), image: undefined };
-  });
+export const getReviews = (product, reviewsList = REVIEW_POOL) => {
+  if (!product) return [];
+  const source = Array.isArray(reviewsList) ? reviewsList : REVIEW_POOL;
+  const matched = source.filter(
+    (r) => r.is_approved !== false && Number(r.productId ?? r.product_id) === Number(product.id)
+  );
+  if (matched.length > 0) return matched;
+  if (Array.isArray(product.reviews) && product.reviews.length > 0) return product.reviews;
+  return [];
 };
 
-export const getRatingDistribution = (rating) => {
+export const getRatingDistribution = (reviewsOrRating) => {
+  if (Array.isArray(reviewsOrRating)) {
+    return computeReviewStats(reviewsOrRating).distribution;
+  }
+  const rating = Number(reviewsOrRating) || 5;
   const d = Math.max(0, 5 - rating);
   const raw = [1 - d * 0.9, d * 0.6, d * 0.25, d * 0.1, d * 0.05];
   const sum = raw.reduce((a, b) => a + b, 0);
-  return raw.map((v, i) => ({ stars: 5 - i, share: v / sum }));
+  return raw.map((v, i) => ({ stars: 5 - i, count: 0, share: v / sum }));
 };
 
 export const stockInfo = (product) => {

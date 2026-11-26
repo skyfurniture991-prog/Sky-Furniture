@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CATEGORIES, COLOR_LIST, MATERIAL_NAMES, PRODUCTS } from "../../data/products";
+import { CATEGORIES, COLOR_LIST, MATERIAL_NAMES } from "../../data/products";
+import { useStoreData } from "../../contexts/StoreDataContext";
 import { formatPrice } from "../../lib/format";
 import Icon from "../ui/Icon";
 import RatingStars from "../product/RatingStars";
@@ -69,7 +70,8 @@ function PriceInput({ label, value, onCommit }) {
 }
 
 export default function CatalogFilters({ filters, onChange, onReset }) {
-  const counts = Object.fromEntries(CATEGORIES.map((c) => [c.id, PRODUCTS.filter((p) => p.category === c.id).length]));
+  const { products } = useStoreData();
+  const counts = Object.fromEntries(CATEGORIES.map((c) => [c.id, products.filter((p) => p.category === c.id).length]));
 
   return (
     <div>

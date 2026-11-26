@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { SHIPPING_METHODS } from "../../data/store";
-import { getReviews } from "../../data/products";
+import { useStoreData } from "../../contexts/StoreDataContext";
 import { formatPrice } from "../../lib/format";
 import Icon from "../ui/Icon";
 import ReviewsSection from "./ReviewsSection";
@@ -71,13 +71,14 @@ function Shipping() {
 }
 
 export default function ProductTabs({ product, active, onChange }) {
-  const baseReviews = useMemo(() => getReviews(product), [product]);
+  const { getProductReviews } = useStoreData();
+  const baseReviews = useMemo(() => getProductReviews(product), [getProductReviews, product]);
 
   const tabs = [
     { id: TAB_IDS.description, label: "Deskripsi" },
     { id: TAB_IDS.specs, label: "Spesifikasi" },
     { id: TAB_IDS.shipping, label: "Pengiriman" },
-    { id: TAB_IDS.reviews, label: `Ulasan (${product.reviewCount})` },
+    { id: TAB_IDS.reviews, label: `Ulasan (${baseReviews.length || product.reviewCount})` },
   ];
 
   return (

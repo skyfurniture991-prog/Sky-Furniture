@@ -1,8 +1,8 @@
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { Link } from "react-router-dom";
-import { PRODUCT_BY_ID } from "../../data/products";
-import { HERO_DATA, waLink } from "../../data/store";
+import { useStoreData } from "../../contexts/StoreDataContext";
+import { waLink } from "../../data/store";
 import { EASE } from "../../lib/motion";
 import { formatPrice } from "../../lib/format";
 import Icon from "../ui/Icon";
@@ -41,7 +41,15 @@ export default function Hero() {
   const textY = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : -40]);
   const blobY = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : 160]);
 
-  const featured = PRODUCT_BY_ID[HERO_DATA.floatingProductId];
+  const { productsById, heroData, ratingStats } = useStoreData();
+  const featured = productsById[heroData.floatingProductId];
+  const heroStats = useMemo(
+    () =>
+      (heroData.stats || []).map((s) =>
+        /ulasan/i.test(s.label) ? { ...s, value: ratingStats.average } : s
+      ),
+    [heroData.stats, ratingStats.average]
+  );
 
   return (
     <section ref={ref} className="relative overflow-hidden bg-gradient-to-b from-surface-container-lowest via-surface to-surface-container-low pb-24 pt-10 lg:pb-32 lg:pt-14">
@@ -72,10 +80,10 @@ export default function Hero() {
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary-container opacity-70" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-primary-container" />
               </span>
-              <span className="font-label-sm text-label-sm uppercase tracking-wider">{HERO_DATA.badge}</span>
+              <span className="font-label-sm text-label-sm uppercase tracking-wider">{heroData.badge}</span>
             </motion.div>
 
-            <AnimatedTitle text={HERO_DATA.title} />
+            <AnimatedTitle text={heroData.title} />
 
             <motion.p
               initial={{ opacity: 0, y: 20 }}
@@ -83,7 +91,7 @@ export default function Hero() {
               transition={{ duration: 0.7, ease: EASE, delay: 0.7 }}
               className="max-w-lg text-body-lg text-on-surface-variant"
             >
-              {HERO_DATA.subtitle}
+              {heroData.subtitle}
             </motion.p>
 
             <motion.div
@@ -113,7 +121,7 @@ export default function Hero() {
               transition={{ delay: 1.05, duration: 0.8 }}
               className="grid w-full grid-cols-3 gap-4 border-t border-outline-variant/40 pt-6"
             >
-              {HERO_DATA.stats.map((s) => (
+              {heroStats.map((s) => (
                 <div key={s.label}>
                   <dt className="sr-only">{s.label}</dt>
                   <dd className="font-headline-md text-2xl text-primary">
@@ -133,7 +141,7 @@ export default function Hero() {
           >
             <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border border-outline-variant/40 shadow-lift lg:aspect-[16/11]">
               <motion.div style={{ y: imageY, scale: imageScale }} className="absolute inset-0 -top-8 h-[calc(100%+4rem)]">
-                <SmartImage src={HERO_DATA.image} alt="Ruang tamu mewah dengan sofa biru langit" className="h-full w-full" priority />
+                <SmartImage src={heroData.image} alt="Ruang tamu mewah dengan sofa biru langit" className="h-full w-full" priority />
               </motion.div>
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-inverse-surface/40 via-transparent to-transparent" />
               <div className="glass absolute left-4 top-4 flex items-center gap-2 rounded-full px-3.5 py-1.5">
