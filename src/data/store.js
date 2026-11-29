@@ -5,7 +5,8 @@ const INITIAL_STORE_STATS = computeReviewStats(SUMSEL_REVIEWS);
 
 /* Konfigurasi toko: kontak, promo, pengiriman, pembayaran, konten marketing */
 
-export const WHATSAPP_NUMBER = "6281123456789";
+export const WHATSAPP_NUMBER = "6281229392674";
+export const WHATSAPP_DISPLAY = "+62 812-2939-2674";
 
 export const waLink = (text) =>
   `https://wa.me/${WHATSAPP_NUMBER}${text ? `?text=${encodeURIComponent(text)}` : ""}`;

@@ -1739,3 +1739,9 @@ where key = 'hero'
 update public.announcements
    set text = 'Gratis ongkir se-Sumatera Selatan untuk belanja di atas Rp 3 juta'
  where text ilike '%Jawa & Bali%';
+
+-- Perbarui nomor WhatsApp toko di site_settings
+insert into public.site_settings (key, value) values
+  ('whatsapp_number', to_jsonb('6281229392674'::text)),
+  ('phone_display', to_jsonb('+62 812-2939-2674'::text))
+on conflict (key) do update set value = excluded.value;

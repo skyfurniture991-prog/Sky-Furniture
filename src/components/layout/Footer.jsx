@@ -2,7 +2,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { LOGO_URL } from "../../data/products";
-import { waLink } from "../../data/store";
+import { WHATSAPP_DISPLAY, waLink } from "../../data/store";
 import { useToast } from "../../contexts/ToastContext";
 import { useLocalStorage } from "../../lib/useLocalStorage";
 import Icon from "../ui/Icon";
@@ -153,7 +153,7 @@ export default function Footer() {
               <li>
                 <a href={waLink()} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-inverse-on-surface">
                   <Icon name="phone" className="text-lg" />
-                  +62 811-2345-6789
+                  {WHATSAPP_DISPLAY}
                 </a>
               </li>
               <li className="flex items-center gap-2">

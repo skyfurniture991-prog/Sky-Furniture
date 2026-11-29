@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useAdmin } from "../../contexts/AdminContext";
+import { WHATSAPP_NUMBER } from "../../data/store";
 import Icon from "../../components/ui/Icon";
 import { useToast } from "../../contexts/ToastContext";
 import { formatPrice } from "../../lib/format";
@@ -12,7 +13,7 @@ export default function AdminContentPage() {
 
   // Local settings state
   const [storeName, setStoreName] = useState(settings?.store_name || "Sky Furniture");
-  const [whatsapp, setWhatsapp] = useState(settings?.whatsapp || "6281123456789");
+  const [whatsapp, setWhatsapp] = useState(settings?.whatsapp || WHATSAPP_NUMBER);
   const [freeShipping, setFreeShipping] = useState(settings?.free_shipping_threshold || 3000000);
   const [taxRate, setTaxRate] = useState((settings?.tax_rate || 0.11) * 100);
 

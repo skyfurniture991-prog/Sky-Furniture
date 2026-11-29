@@ -239,6 +239,12 @@ where key = 'hero'
 update public.announcements
    set text = 'Gratis ongkir se-Sumatera Selatan untuk belanja di atas Rp 3 juta'
  where text ilike '%Jawa & Bali%';
+
+-- Perbarui nomor WhatsApp toko di site_settings
+insert into public.site_settings (key, value) values
+  ('whatsapp_number', to_jsonb(${q(storeMod.WHATSAPP_NUMBER)}::text)),
+  ('phone_display', to_jsonb(${q(storeMod.WHATSAPP_DISPLAY)}::text))
+on conflict (key) do update set value = excluded.value;
 `;
 
 const out = resolve(root, "supabase", "seed_palembang_real.sql");

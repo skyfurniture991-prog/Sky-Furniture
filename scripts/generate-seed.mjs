@@ -271,7 +271,7 @@ const settings = {
   footer_description:
     "Pusat sofa premium Palembang dengan estetika Skandinavia. Keluarga di Sumatera Selatan telah mempercayakan kenyamanan ruang tamunya kepada kami.",
   address: "Workshop Sky Furniture, Kota Palembang, Sumatera Selatan",
-  phone_display: "+62 811-2345-6789",
+  phone_display: store.WHATSAPP_DISPLAY,
   business_hours: "Senin - Sabtu, 08.00 - 17.00",
   email: "",
   instagram_url: "",

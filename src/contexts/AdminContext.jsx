@@ -20,7 +20,7 @@ import {
   upsertAdminProduct,
 } from "../lib/supabase";
 import { CATEGORIES, COLOR_LIST, MATERIALS, PRODUCTS, REVIEW_POOL } from "../data/products";
-import { FAQS, HERO_DATA, PROCESS_STEPS, PROMO_CODES, SHIPPING_METHODS, TRUST_ITEMS, WHY_US } from "../data/store";
+import { FAQS, HERO_DATA, PROCESS_STEPS, PROMO_CODES, SHIPPING_METHODS, TRUST_ITEMS, WHATSAPP_NUMBER, WHY_US } from "../data/store";
 import { useToast } from "./ToastContext";
 
 const AdminContext = createContext(null);
@@ -63,6 +63,9 @@ function getInitialLocalData() {
 
   if (parsed) {
     parsed.orders = cleanedOrders;
+    if (parsed.settings && parsed.settings.whatsapp !== WHATSAPP_NUMBER) {
+      parsed.settings.whatsapp = WHATSAPP_NUMBER;
+    }
     const legacyCities = new Set(["Tangerang", "BSD", "Jakarta Selatan", "Bandung", "Surabaya", "Semarang"]);
     if (
       !Array.isArray(parsed.reviews) ||
@@ -147,7 +150,7 @@ function getInitialLocalData() {
     shippingMethods: SHIPPING_METHODS.map((s, i) => ({ ...s, sort_order: i, is_active: true })),
     settings: {
       store_name: "Sky Furniture",
-      whatsapp: "6281123456789",
+      whatsapp: WHATSAPP_NUMBER,
       free_shipping_threshold: 3000000,
       tax_rate: 0.11,
       hero: HERO_DATA,
